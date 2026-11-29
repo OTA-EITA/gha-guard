@@ -1,5 +1,6 @@
 import { isMap, isScalar, YAMLMap } from "yaml";
 import { envName, findInjections } from "./rules/injection.js";
+import { findInputInjections } from "./rules/inputs.js";
 import type { Step, Workflow } from "./workflow.js";
 
 export interface FixResult {
@@ -26,7 +27,11 @@ function fixInjections(wf: Workflow): string[] {
   for (const job of wf.jobs) {
     for (const step of job.steps) {
       if (step.run === undefined) continue;
-      const injections = findInjections(step.run);
+      // Untrusted contexts (GHA001) and free-text inputs (GHA012) move to env the same way.
+      const injections = [
+        ...findInjections(step.run).map((inj) => ({ ...inj, ruleId: "GHA001" })),
+        ...findInputInjections(wf, step.run).map((inj) => ({ ...inj, ruleId: "GHA012" })),
+      ];
       if (injections.length === 0) continue;
       const runNode = step.node.get("run", true);
       if (!isScalar(runNode)) continue;
@@ -54,7 +59,7 @@ function fixInjections(wf: Workflow): string[] {
         if (ref.startsWith("${")) {
           script = script.replace(new RegExp(`(^|[^"\\w])${escape(ref)}(?=$|[^"\\w])`, "g"), `$1"${ref}"`);
         }
-        fixed.push(`GHA001 ${wf.file}:${String(step.line)} ${inj.context} -> $${name}`);
+        fixed.push(`${inj.ruleId} ${wf.file}:${String(step.line)} ${inj.context} -> $${name}`);
       }
       runNode.value = script;
     }
