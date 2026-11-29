@@ -17,6 +17,11 @@ async function run(): Promise<void> {
   const failOn = input("fail-on", "high");
   const sarifFile = input("sarif-file", "gha-guard.sarif");
   const result = await scan(paths, { fix: false, cwd: process.cwd() });
+  if (result.files === 0) {
+    process.stdout.write(
+      `::warning::no workflow (.github/workflows/*.yml) or action (action.yml) file found in ${paths.join(", ")}; check the path input and that the repository is checked out\n`,
+    );
+  }
 
   writeFileSync(
     sarifFile,
