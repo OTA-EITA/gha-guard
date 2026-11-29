@@ -1,0 +1,16 @@
+name: reusable
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+      major:
+        type: number
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: make VERSION=${{ inputs.version }} MAJOR=${{ inputs.major }} ${{ inputs.undeclared }}
