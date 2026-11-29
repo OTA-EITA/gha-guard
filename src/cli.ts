@@ -14,12 +14,15 @@ const version = typeof __VERSION__ === "string" ? __VERSION__ : "dev";
 const usage = `usage: gha-guard [options] [path ...]
 
 Lints GitHub Actions workflows and composite actions for security problems.
-Paths default to the current directory.
+Paths default to the current directory. Directories are searched recursively
+for .github/workflows/*.yml|yaml and action.yml|yaml (skipping node_modules,
+.git, dist, vendor, testdata and fixtures).
 
 options:
   --fix                 rewrite files to fix what can be fixed automatically
   --format <format>     text, json, markdown or sarif (default: text)
   --fail-on <severity>  exit 1 on findings at least this severe: high, medium, low or none (default: low)
+  --allow-empty         exit 0 instead of 2 when no workflow or action file is found
   --list-rules          print the rules and exit
   --version             print the version and exit
   -h, --help            show this help
@@ -41,6 +44,7 @@ export async function main(argv: string[], io: Io): Promise<number> {
         fix: { type: "boolean", default: false },
         format: { type: "string", default: "text" },
         "fail-on": { type: "string", default: "low" },
+        "allow-empty": { type: "boolean", default: false },
         "list-rules": { type: "boolean", default: false },
         version: { type: "boolean", default: false },
         help: { type: "boolean", short: "h", default: false },
@@ -75,15 +79,23 @@ export async function main(argv: string[], io: Io): Promise<number> {
     return 2;
   }
 
+  const paths = positionals.length ? positionals : ["."];
   let result;
   try {
-    result = await scan(positionals.length ? positionals : ["."], { fix: values.fix, cwd: io.cwd });
+    result = await scan(paths, { fix: values.fix, cwd: io.cwd });
   } catch (err) {
     io.stderr(`error: ${(err as Error).message}\n`);
     return 2;
   }
   for (const line of result.fixed) io.stderr(`fixed ${line}\n`);
   io.stdout(render(result.findings, values.format as Format, { files: result.files, rules, version }));
+  // A wrong path or a checkout without .github would otherwise pass silently.
+  if (result.files === 0 && !values["allow-empty"]) {
+    io.stderr(
+      `warning: no workflow (.github/workflows/*.yml) or action (action.yml) file found in ${paths.join(", ")}; pass --allow-empty if that is expected\n`,
+    );
+    return 2;
+  }
 
   if (failOn === "none") return 0;
   const threshold = severityRank[failOn as Severity];

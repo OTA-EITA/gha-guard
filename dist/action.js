@@ -50,7 +50,7 @@ var require_identity = __commonJS({
     var isDocument = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === DOC;
     var isMap3 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === MAP;
     var isPair = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === PAIR;
-    var isScalar3 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === SCALAR;
+    var isScalar4 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === SCALAR;
     var isSeq2 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === SEQ;
     function isCollection(node) {
       if (node && typeof node === "object")
@@ -72,7 +72,7 @@ var require_identity = __commonJS({
         }
       return false;
     }
-    var hasAnchor = (node) => (isScalar3(node) || isCollection(node)) && !!node.anchor;
+    var hasAnchor = (node) => (isScalar4(node) || isCollection(node)) && !!node.anchor;
     exports.ALIAS = ALIAS;
     exports.DOC = DOC;
     exports.MAP = MAP;
@@ -87,7 +87,7 @@ var require_identity = __commonJS({
     exports.isMap = isMap3;
     exports.isNode = isNode;
     exports.isPair = isPair;
-    exports.isScalar = isScalar3;
+    exports.isScalar = isScalar4;
     exports.isSeq = isSeq2;
   }
 });
@@ -100,7 +100,7 @@ var require_visit = __commonJS({
     var BREAK = /* @__PURE__ */ Symbol("break visit");
     var SKIP = /* @__PURE__ */ Symbol("skip children");
     var REMOVE = /* @__PURE__ */ Symbol("remove node");
-    function visit(node, visitor) {
+    function visit2(node, visitor) {
       const visitor_ = initVisitor(visitor);
       if (identity.isDocument(node)) {
         const cd = visit_(null, node.contents, visitor_, Object.freeze([node]));
@@ -109,9 +109,9 @@ var require_visit = __commonJS({
       } else
         visit_(null, node, visitor_, Object.freeze([]));
     }
-    visit.BREAK = BREAK;
-    visit.SKIP = SKIP;
-    visit.REMOVE = REMOVE;
+    visit2.BREAK = BREAK;
+    visit2.SKIP = SKIP;
+    visit2.REMOVE = REMOVE;
     function visit_(key, node, visitor, path3) {
       const ctrl = callVisitor(key, node, visitor, path3);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
@@ -245,7 +245,7 @@ var require_visit = __commonJS({
         throw new Error(`Cannot replace node with ${pt} parent`);
       }
     }
-    exports.visit = visit;
+    exports.visit = visit2;
     exports.visitAsync = visitAsync;
   }
 });
@@ -255,7 +255,7 @@ var require_directives = __commonJS({
   "node_modules/yaml/dist/doc/directives.js"(exports) {
     "use strict";
     var identity = require_identity();
-    var visit = require_visit();
+    var visit2 = require_visit();
     var escapeChars = {
       "!": "%21",
       ",": "%2C",
@@ -399,7 +399,7 @@ var require_directives = __commonJS({
         let tagNames;
         if (doc && tagEntries.length > 0 && identity.isNode(doc.contents)) {
           const tags = {};
-          visit.visit(doc.contents, (_key, node) => {
+          visit2.visit(doc.contents, (_key, node) => {
             if (identity.isNode(node) && node.tag)
               tags[node.tag] = true;
           });
@@ -426,7 +426,7 @@ var require_anchors = __commonJS({
   "node_modules/yaml/dist/doc/anchors.js"(exports) {
     "use strict";
     var identity = require_identity();
-    var visit = require_visit();
+    var visit2 = require_visit();
     function anchorIsValid(anchor) {
       if (/[\x00-\x19\s,[\]{}]/.test(anchor)) {
         const sa = JSON.stringify(anchor);
@@ -437,7 +437,7 @@ var require_anchors = __commonJS({
     }
     function anchorNames(root) {
       const anchors = /* @__PURE__ */ new Set();
-      visit.visit(root, {
+      visit2.visit(root, {
         Value(_key, node) {
           if (node.anchor)
             anchors.add(node.anchor);
@@ -617,7 +617,7 @@ var require_Alias = __commonJS({
   "node_modules/yaml/dist/nodes/Alias.js"(exports) {
     "use strict";
     var anchors = require_anchors();
-    var visit = require_visit();
+    var visit2 = require_visit();
     var identity = require_identity();
     var Node = require_Node();
     var toJS = require_toJS();
@@ -643,7 +643,7 @@ var require_Alias = __commonJS({
           nodes = ctx.aliasResolveCache;
         } else {
           nodes = [];
-          visit.visit(doc, {
+          visit2.visit(doc, {
             Node: (_key, node) => {
               if (identity.isAlias(node) || identity.hasAnchor(node))
                 nodes.push(node);
@@ -5565,15 +5565,15 @@ var require_cst_visit = __commonJS({
     var BREAK = /* @__PURE__ */ Symbol("break visit");
     var SKIP = /* @__PURE__ */ Symbol("skip children");
     var REMOVE = /* @__PURE__ */ Symbol("remove item");
-    function visit(cst, visitor) {
+    function visit2(cst, visitor) {
       if ("type" in cst && cst.type === "document")
         cst = { start: cst.start, value: cst.value };
       _visit(Object.freeze([]), cst, visitor);
     }
-    visit.BREAK = BREAK;
-    visit.SKIP = SKIP;
-    visit.REMOVE = REMOVE;
-    visit.itemAtPath = (cst, path3) => {
+    visit2.BREAK = BREAK;
+    visit2.SKIP = SKIP;
+    visit2.REMOVE = REMOVE;
+    visit2.itemAtPath = (cst, path3) => {
       let item = cst;
       for (const [field, index] of path3) {
         const tok = item?.[field];
@@ -5584,8 +5584,8 @@ var require_cst_visit = __commonJS({
       }
       return item;
     };
-    visit.parentCollection = (cst, path3) => {
-      const parent = visit.itemAtPath(cst, path3.slice(0, -1));
+    visit2.parentCollection = (cst, path3) => {
+      const parent = visit2.itemAtPath(cst, path3.slice(0, -1));
       const field = path3[path3.length - 1][0];
       const coll = parent?.[field];
       if (coll && "items" in coll)
@@ -5616,7 +5616,7 @@ var require_cst_visit = __commonJS({
       }
       return typeof ctrl === "function" ? ctrl(item, path3) : ctrl;
     }
-    exports.visit = visit;
+    exports.visit = visit2;
   }
 });
 
@@ -5632,7 +5632,7 @@ var require_cst = __commonJS({
     var FLOW_END = "";
     var SCALAR = "";
     var isCollection = (token) => !!token && "items" in token;
-    var isScalar3 = (token) => !!token && (token.type === "scalar" || token.type === "single-quoted-scalar" || token.type === "double-quoted-scalar" || token.type === "block-scalar");
+    var isScalar4 = (token) => !!token && (token.type === "scalar" || token.type === "single-quoted-scalar" || token.type === "double-quoted-scalar" || token.type === "block-scalar");
     function prettyToken(token) {
       switch (token) {
         case BOM:
@@ -5716,7 +5716,7 @@ var require_cst = __commonJS({
     exports.FLOW_END = FLOW_END;
     exports.SCALAR = SCALAR;
     exports.isCollection = isCollection;
-    exports.isScalar = isScalar3;
+    exports.isScalar = isScalar4;
     exports.prettyToken = prettyToken;
     exports.tokenType = tokenType;
   }
@@ -7332,7 +7332,7 @@ var require_dist = __commonJS({
     var lineCounter = require_line_counter();
     var parser = require_parser();
     var publicApi = require_public_api();
-    var visit = require_visit();
+    var visit2 = require_visit();
     exports.Composer = composer.Composer;
     exports.Document = Document.Document;
     exports.Schema = Schema.Schema;
@@ -7360,8 +7360,8 @@ var require_dist = __commonJS({
     exports.parseAllDocuments = publicApi.parseAllDocuments;
     exports.parseDocument = publicApi.parseDocument;
     exports.stringify = publicApi.stringify;
-    exports.visit = visit.visit;
-    exports.visitAsync = visit.visitAsync;
+    exports.visit = visit2.visit;
+    exports.visitAsync = visit2.visitAsync;
   }
 });
 
@@ -7863,19 +7863,19 @@ function usesStatusFunction(raw) {
   const cond = parseCondition(raw);
   if (cond === null) return typeof raw === "string" && /\b(always|failure|cancelled)\s*\(/i.test(raw);
   if (typeof cond === "boolean") return false;
-  const visit = (e) => {
+  const visit2 = (e) => {
     switch (e.type) {
       case "call":
-        return ["always", "failure", "cancelled"].includes(e.name) || e.args.some(visit);
+        return ["always", "failure", "cancelled"].includes(e.name) || e.args.some(visit2);
       case "not":
-        return visit(e.operand);
+        return visit2(e.operand);
       case "binary":
-        return visit(e.left) || visit(e.right);
+        return visit2(e.left) || visit2(e.right);
       default:
         return false;
     }
   };
-  return visit(cond);
+  return visit2(cond);
 }
 var checkActionRE = /^[^@]*(team-membership|check-user-permission|check-actor-permission|actor-permission|repo-permission|repository-permission|permission-check|check-permission|is-collaborator|collaborator-check|org-membership)[^@]*@/i;
 var failingCheckActionRE = /^(lannonbr\/repo-permission-check-action|prince-chrismc\/check-actor-permissions-action|sushichop\/action-repository-permission)@/i;
@@ -8501,6 +8501,128 @@ function checkInjection(wf, ctx) {
   return findings;
 }
 
+// src/rules/inputs.ts
+var inputEvents2 = ["workflow_dispatch", "workflow_call"];
+var closedTypes = /* @__PURE__ */ new Set(["choice", "boolean", "number"]);
+function inputDefinitions(wf) {
+  const out = /* @__PURE__ */ new Map();
+  for (const event of inputEvents2) {
+    const config = wf.on[event];
+    const inputs = config && typeof config === "object" ? config.inputs : void 0;
+    if (!inputs || typeof inputs !== "object" || Array.isArray(inputs)) continue;
+    for (const [name, def] of Object.entries(inputs)) {
+      const declared = def && typeof def === "object" ? def.type : void 0;
+      const type = typeof declared === "string" ? declared.toLowerCase() : "string";
+      const key = name.toLowerCase();
+      out.set(key, [...out.get(key) ?? [], { event, type }]);
+    }
+  }
+  return out;
+}
+var closedFunctions = /* @__PURE__ */ new Set([
+  "contains",
+  "startswith",
+  "endswith",
+  "hashfiles",
+  "success",
+  "always",
+  "failure",
+  "cancelled"
+]);
+function carried(e) {
+  switch (e.type) {
+    case "literal":
+    case "not":
+      return [];
+    case "ref":
+      return [e.path];
+    case "binary": {
+      if (e.op !== "||" && e.op !== "&&") return [];
+      const left = carried(e.left);
+      const right = carried(e.right);
+      return left && right ? [...left, ...right] : null;
+    }
+    case "call": {
+      if (closedFunctions.has(e.name)) return [];
+      const out = [];
+      for (const arg of e.args) {
+        const c = carried(arg);
+        if (!c) return null;
+        out.push(...c);
+      }
+      return out;
+    }
+    default:
+      return null;
+  }
+}
+var inputRefRE = /\b(?:github\s*\.\s*event\s*\.\s*)?inputs\s*\.\s*([A-Za-z_][\w-]*)/gi;
+var expressionRE2 = /\$\{\{\s*(.*?)\s*\}\}/g;
+function findInputInjections(wf, script, javascript = false) {
+  const triggers = inputEvents2.filter((e) => wf.triggers.includes(e));
+  if (wf.kind !== "workflow" || triggers.length === 0) return [];
+  const defs = inputDefinitions(wf);
+  const found = [];
+  for (const m of script.matchAll(expressionRE2)) {
+    const expression = m[1] ?? "";
+    const parsed = parseExpression(expression);
+    if (javascript && parsed?.type === "call" && parsed.name === "tojson") continue;
+    const paths = parsed ? carried(parsed) : null;
+    for (const ref of expression.matchAll(inputRefRE)) {
+      const name = (ref[1] ?? "").toLowerCase();
+      if (paths && !paths.some((p) => p === `inputs.${name}` || p === `github.event.inputs.${name}`))
+        continue;
+      const own = defs.get(name);
+      let hit;
+      if (!own) {
+        hit = { type: "undeclared", events: triggers };
+      } else {
+        const open = own.filter((d) => !closedTypes.has(d.type));
+        const first = open[0];
+        if (first) hit = { type: first.type, events: open.map((d) => d.event) };
+      }
+      if (!hit) continue;
+      found.push({ text: m[0], context: ref[0].replace(/\s+/g, ""), ...hit });
+      break;
+    }
+  }
+  return found;
+}
+function describe(inj) {
+  const events = inj.events.join(" / ");
+  const kind = inj.type === "undeclared" ? `not declared as an input of ${events}, so treated as free text` : `a ${inj.type} input of ${events}`;
+  const who = inj.events.includes("workflow_dispatch") ? "only someone with write access can run the workflow and choose it" : "the calling workflow chooses it, possibly from values it got elsewhere";
+  return `${inj.context} (${kind}) is interpolated into a script; ${who}, but a value with quotes or shell syntax changes what the script runs`;
+}
+function checkInputs(wf) {
+  const findings = [];
+  const events = scenarios(wf).filter((e) => e === "workflow_dispatch" || e === anyEvent);
+  for (const job of wf.jobs) {
+    job.steps.forEach((step, index) => {
+      for (const { text: text2, node, fixable } of scripts(step)) {
+        const injections = findInputInjections(wf, text2, !fixable);
+        if (injections.length === 0 || exposures(wf, job, index, events).length === 0) continue;
+        const seen = /* @__PURE__ */ new Map();
+        for (const inj of injections) {
+          const n = seen.get(inj.text) ?? 0;
+          seen.set(inj.text, n + 1);
+          const name = envName(inj.context);
+          findings.push({
+            ruleId: "GHA012",
+            severity: "low",
+            file: wf.file,
+            ...positionIn(wf, node, inj.text, n),
+            message: describe(inj),
+            help: fixable ? `Pass it through an environment variable: env: { ${name}: ${inj.text} } and use "$${name}" in the script, or declare it as type: choice.` : `Pass it through env: { ${name}: ${inj.text} } and read process.env.${name}, or embed it with toJSON().`,
+            fixable
+          });
+        }
+      }
+    });
+  }
+  return findings;
+}
+
 // src/rules/permissions.ts
 function checkPermissions(wf) {
   if (wf.kind !== "workflow") return [];
@@ -8775,6 +8897,62 @@ function checkPwnRequest(wf, ctx) {
   return findings;
 }
 
+// src/rules/secrets.ts
+var import_yaml2 = __toESM(require_dist(), 1);
+var expressionRE3 = /\$\{\{\s*(.*?)\s*\}\}/g;
+function walk(e) {
+  switch (e.type) {
+    case "ref":
+      if (e.path === "secrets") return "context";
+      if (e.path.startsWith("secrets.*")) return "dynamic";
+      return void 0;
+    case "call":
+      for (const arg of e.args) {
+        const found = walk(arg);
+        if (found) return found;
+      }
+      return void 0;
+    case "not":
+      return walk(e.operand);
+    case "binary":
+      return walk(e.left) ?? walk(e.right);
+    default:
+      return void 0;
+  }
+}
+function wholeSecrets(expression) {
+  const parsed = parseExpression(expression);
+  if (parsed) return walk(parsed);
+  for (const m of expression.matchAll(/\bsecrets\b(\s*\[\s*'|\s*\.\s*\w)?/gi)) {
+    if (m[1] === void 0) return "context";
+  }
+  return void 0;
+}
+function checkSecrets(wf) {
+  const findings = [];
+  (0, import_yaml2.visit)(wf.doc, {
+    Scalar(_key, node) {
+      if (!(0, import_yaml2.isScalar)(node) || typeof node.value !== "string" || !node.value.includes("${{")) return;
+      const seen = /* @__PURE__ */ new Map();
+      for (const m of node.value.matchAll(expressionRE3)) {
+        const n = seen.get(m[0]) ?? 0;
+        seen.set(m[0], n + 1);
+        const kind = wholeSecrets(m[1] ?? "");
+        if (!kind) continue;
+        findings.push({
+          ruleId: "GHA011",
+          severity: "medium",
+          file: wf.file,
+          ...positionIn(wf, node, m[0], n),
+          message: kind === "context" ? `${m[0]} hands every secret of the repository to one place; anything that logs, uploads or forwards it exposes all of them` : `${m[0]} picks a secret by a computed name, so every secret of the repository is loaded into the runner`,
+          help: kind === "context" ? "Pass only the secrets that are needed, each by name (secrets.NAME)." : "Reference each secret by name (secrets.NAME), e.g. one step per case with an if: condition."
+        });
+      }
+    }
+  });
+  return findings;
+}
+
 // src/rules/index.ts
 var rules = [
   {
@@ -8842,6 +9020,18 @@ var rules = [
     severity: "high",
     title: "AI agent open to outsiders",
     description: "An AI agent action (claude-code-action, codex-action) accepts users without write access on events outsiders trigger."
+  },
+  {
+    id: "GHA011",
+    severity: "medium",
+    title: "Overprovisioned secrets",
+    description: "toJSON(secrets), a bare secrets or secrets[<computed name>] hands every secret to one step or input."
+  },
+  {
+    id: "GHA012",
+    severity: "low",
+    title: "Free-text input in a script",
+    description: "A workflow_dispatch / workflow_call input that is not a choice, boolean or number is interpolated into run: or github-script."
   }
 ];
 var checks = [
@@ -8850,7 +9040,9 @@ var checks = [
   checkPermissions,
   checkPinning,
   checkHygiene,
-  checkAgents
+  checkAgents,
+  checkSecrets,
+  checkInputs
 ];
 function dedupe(findings) {
   const seen = /* @__PURE__ */ new Set();
@@ -8875,34 +9067,36 @@ import path2 from "node:path";
 import { readdir, stat } from "node:fs/promises";
 import path from "node:path";
 var skipDirs = /* @__PURE__ */ new Set(["node_modules", ".git", "dist", "vendor", "testdata", "fixtures"]);
+var isYaml = (name) => /\.ya?ml$/.test(name);
+var isAction = (name) => name === "action.yml" || name === "action.yaml";
 async function findFiles(root) {
   const info = await stat(root);
   if (info.isFile()) return [root];
-  const out = [];
-  const workflows = path.join(root, ".github", "workflows");
-  try {
-    for (const name of (await readdir(workflows)).sort()) {
-      if (/\.ya?ml$/.test(name)) out.push(path.join(workflows, name));
-    }
-  } catch {
-  }
-  const walk = async (dir) => {
-    for (const entry of (await readdir(dir, { withFileTypes: true })).sort(
+  const workflows = [];
+  const actions = [];
+  const walk2 = async (dir) => {
+    const entries = (await readdir(dir, { withFileTypes: true })).sort(
       (a, b) => a.name.localeCompare(b.name)
-    )) {
+    );
+    const abs = path.resolve(dir);
+    const inWorkflows = path.basename(abs) === "workflows" && path.basename(path.dirname(abs)) === ".github";
+    for (const entry of entries) {
+      const full = path.join(dir, entry.name);
       if (entry.isDirectory()) {
-        if (!skipDirs.has(entry.name)) await walk(path.join(dir, entry.name));
-      } else if (entry.name === "action.yml" || entry.name === "action.yaml") {
-        out.push(path.join(dir, entry.name));
+        if (!skipDirs.has(entry.name)) await walk2(full);
+      } else if (inWorkflows && isYaml(entry.name)) {
+        workflows.push(full);
+      } else if (isAction(entry.name)) {
+        actions.push(full);
       }
     }
   };
-  await walk(root);
-  return out;
+  await walk2(root);
+  return [...workflows, ...actions];
 }
 
 // src/fix.ts
-var import_yaml2 = __toESM(require_dist(), 1);
+var import_yaml3 = __toESM(require_dist(), 1);
 function shellOf(step, wf) {
   if (step.shell) return step.shell;
   const defaults = wf.doc.getIn(["defaults", "run", "shell"]);
@@ -8918,16 +9112,19 @@ function fixInjections(wf) {
   for (const job of wf.jobs) {
     for (const step of job.steps) {
       if (step.run === void 0) continue;
-      const injections = findInjections(step.run);
+      const injections = [
+        ...findInjections(step.run).map((inj) => ({ ...inj, ruleId: "GHA001" })),
+        ...findInputInjections(wf, step.run).map((inj) => ({ ...inj, ruleId: "GHA012" }))
+      ];
       if (injections.length === 0) continue;
       const runNode = step.node.get("run", true);
-      if (!(0, import_yaml2.isScalar)(runNode)) continue;
+      if (!(0, import_yaml3.isScalar)(runNode)) continue;
       const existing = step.node.get("env", true);
       let env;
-      if ((0, import_yaml2.isMap)(existing)) {
+      if ((0, import_yaml3.isMap)(existing)) {
         env = existing;
       } else {
-        env = new import_yaml2.YAMLMap();
+        env = new import_yaml3.YAMLMap();
         step.node.set("env", env);
       }
       const shell = shellOf(step, wf);
@@ -8943,7 +9140,7 @@ function fixInjections(wf) {
         if (ref.startsWith("${")) {
           script = script.replace(new RegExp(`(^|[^"\\w])${escape(ref)}(?=$|[^"\\w])`, "g"), `$1"${ref}"`);
         }
-        fixed.push(`GHA001 ${wf.file}:${String(step.line)} ${inj.context} -> $${name}`);
+        fixed.push(`${inj.ruleId} ${wf.file}:${String(step.line)} ${inj.context} -> $${name}`);
       }
       runNode.value = script;
     }
@@ -8955,11 +9152,11 @@ function escape(s) {
 }
 function fixPermissions(wf) {
   const root = wf.doc.contents;
-  if (wf.kind !== "workflow" || wf.hasPermissions || !(0, import_yaml2.isMap)(root)) return [];
+  if (wf.kind !== "workflow" || wf.hasPermissions || !(0, import_yaml3.isMap)(root)) return [];
   if (wf.jobs.every((j) => j.hasPermissions || j.uses !== void 0)) return [];
   const pair = wf.doc.createPair("permissions", { contents: "read" });
   const onIndex = root.items.findIndex(
-    (p) => (0, import_yaml2.isScalar)(p.key) && (p.key.value === "on" || p.key.value === true)
+    (p) => (0, import_yaml3.isScalar)(p.key) && (p.key.value === "on" || p.key.value === true)
   );
   root.items.splice(onIndex >= 0 ? onIndex + 1 : root.items.length, 0, pair);
   return [`GHA003 ${wf.file}: added permissions: { contents: read }; grant more per job if a job needs it`];
@@ -9031,6 +9228,12 @@ async function run() {
   const failOn = input("fail-on", "high");
   const sarifFile = input("sarif-file", "gha-guard.sarif");
   const result = await scan(paths, { fix: false, cwd: process.cwd() });
+  if (result.files === 0) {
+    process.stdout.write(
+      `::warning::no workflow (.github/workflows/*.yml) or action (action.yml) file found in ${paths.join(", ")}; check the path input and that the repository is checked out
+`
+    );
+  }
   writeFileSync(
     sarifFile,
     render(result.findings, "sarif", { files: result.files, rules, version: "action" })

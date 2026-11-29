@@ -1,4 +1,4 @@
-import { cpSync, mkdtempSync, readFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -86,7 +86,10 @@ describe("cli", () => {
   it("prints help, version and rules", async () => {
     expect((await cli(["--help"])).stdout).toContain("usage: gha-guard");
     expect((await cli(["--version"])).stdout).toMatch(/^gha-guard /);
-    expect((await cli(["--list-rules"])).stdout).toContain("GHA009");
+    const list = (await cli(["--list-rules"])).stdout;
+    expect(list).toContain("GHA009");
+    expect(list).toMatch(/^GHA011 {2}medium {2}Overprovisioned secrets: /m);
+    expect(list).toMatch(/^GHA012 {2}low {5}Free-text input in a script: /m);
   });
 
   it("formats sarif", async () => {
@@ -95,7 +98,59 @@ describe("cli", () => {
   });
 });
 
+/** Writes files below a new temporary directory and returns it. */
+function tree(files: Record<string, string>): string {
+  const dir = mkdtempSync(path.join(tmpdir(), "gha-guard-tree-"));
+  for (const [name, text] of Object.entries(files)) {
+    mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
+    writeFileSync(path.join(dir, name), text);
+  }
+  return dir;
+}
+
+// No permissions block, so every file gets one GHA003.
+const workflow = "on: push\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps: []\n";
+
 describe("discovery", () => {
+  it("searches directories recursively for .github/workflows and action.yml", async () => {
+    const dir = tree({
+      "one/.github/workflows/ci.yml": workflow,
+      "group/two/.github/workflows/release.yaml": workflow,
+      "group/two/.github/workflows/nested/ignored.yml": workflow,
+      "group/two/.github/workflows/README.md": "not yaml",
+      "group/two/tools/action.yml":
+        "runs:\n  using: composite\n  steps:\n    - run: echo ${{ github.head_ref }}\n      shell: bash\n",
+      "docs/workflows/not-github.yml": workflow,
+      "node_modules/pkg/.github/workflows/dep.yml": workflow,
+      ".git/.github/workflows/x.yml": workflow,
+    });
+    const r = await cli(["--format", "json", "--fail-on", "none", dir], dir);
+    expect(r.code).toBe(0);
+    const files = (JSON.parse(r.stdout) as { findings: { file: string }[] }).findings.map((f) => f.file);
+    expect([...new Set(files)]).toEqual([
+      "group/two/.github/workflows/release.yaml",
+      "one/.github/workflows/ci.yml",
+      "group/two/tools/action.yml",
+    ]);
+  });
+
+  it("finds workflows when given .github/workflows itself", async () => {
+    const dir = tree({ ".github/workflows/ci.yml": workflow });
+    const r = await cli(["--fail-on", "none", path.join(dir, ".github/workflows")], dir);
+    expect(r.stdout).toContain("1 file(s), 1 finding(s)");
+  });
+
+  it("warns and exits 2 when nothing is found, unless --allow-empty", async () => {
+    const dir = tree({ "src/main.ts": "", "config.yml": "key: value\n" });
+    const empty = await cli([dir], dir);
+    expect(empty.code).toBe(2);
+    expect(empty.stderr).toMatch(/^warning: no workflow .* found in /);
+    expect(empty.stdout).toContain("0 file(s)");
+    const allowed = await cli(["--allow-empty", dir], dir);
+    expect(allowed.code).toBe(0);
+    expect(allowed.stderr).toBe("");
+  });
+
   it("skips fixture directories when scanning a repository root", async () => {
     const root = fileURLToPath(new URL("../", import.meta.url));
     const r = await cli(["--format", "json", "--fail-on", "none", root], root);

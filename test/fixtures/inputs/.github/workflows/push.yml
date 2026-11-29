@@ -1,0 +1,10 @@
+name: push
+on: push
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      # Without workflow_dispatch or workflow_call, inputs is empty.
+      - run: echo "${{ inputs.target }}"

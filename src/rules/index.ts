@@ -5,9 +5,11 @@ import type { Workflow } from "../workflow.js";
 import { checkAgents } from "./agents.js";
 import { checkHygiene } from "./hygiene.js";
 import { checkInjection } from "./injection.js";
+import { checkInputs } from "./inputs.js";
 import { checkPermissions } from "./permissions.js";
 import { checkPinning } from "./pinning.js";
 import { checkPwnRequest } from "./pwn-request.js";
+import { checkSecrets } from "./secrets.js";
 
 export const rules: Rule[] = [
   {
@@ -78,6 +80,20 @@ export const rules: Rule[] = [
     description:
       "An AI agent action (claude-code-action, codex-action) accepts users without write access on events outsiders trigger.",
   },
+  {
+    id: "GHA011",
+    severity: "medium",
+    title: "Overprovisioned secrets",
+    description:
+      "toJSON(secrets), a bare secrets or secrets[<computed name>] hands every secret to one step or input.",
+  },
+  {
+    id: "GHA012",
+    severity: "low",
+    title: "Free-text input in a script",
+    description:
+      "A workflow_dispatch / workflow_call input that is not a choice, boolean or number is interpolated into run: or github-script.",
+  },
 ];
 
 const checks: ((wf: Workflow, ctx: Context) => Finding[])[] = [
@@ -87,6 +103,8 @@ const checks: ((wf: Workflow, ctx: Context) => Finding[])[] = [
   checkPinning,
   checkHygiene,
   checkAgents,
+  checkSecrets,
+  checkInputs,
 ];
 
 /** Drops repeats of the same problem on the same line, keeping the first (leftmost) one. */

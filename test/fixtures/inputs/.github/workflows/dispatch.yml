@@ -1,0 +1,39 @@
+name: dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Where to deploy
+        default: staging
+      note:
+        type: string
+      env:
+        type: choice
+        options: [staging, production]
+      dry_run:
+        type: boolean
+      count:
+        type: number
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          ./deploy.sh --target ${{ inputs.target }}
+          echo "${{ github.event.inputs.note || 'none' }}"
+      - name: values that cannot carry free text
+        run: |
+          ./deploy.sh --env ${{ inputs.env }} --count ${{ inputs.count }}
+          if [ "${{ inputs.dry_run }}" = "true" ]; then echo dry; fi
+          echo "${{ inputs.target == 'production' }}"
+      - name: through env is fine
+        run: ./deploy.sh --target "$TARGET"
+        env:
+          TARGET: ${{ inputs.target }}
+      - uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
+        with:
+          script: |
+            console.log("${{ inputs.note }}")
+            console.log(${{ toJSON(inputs.note) }})
