@@ -150,7 +150,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: OTA-EITA/gha-guard@v0.2.0
+      - uses: OTA-EITA/gha-guard@v0.3.0
         id: guard
         with:
           fail-on: high
