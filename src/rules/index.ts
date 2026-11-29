@@ -8,6 +8,7 @@ import { checkInjection } from "./injection.js";
 import { checkPermissions } from "./permissions.js";
 import { checkPinning } from "./pinning.js";
 import { checkPwnRequest } from "./pwn-request.js";
+import { checkSecrets } from "./secrets.js";
 
 export const rules: Rule[] = [
   {
@@ -78,6 +79,13 @@ export const rules: Rule[] = [
     description:
       "An AI agent action (claude-code-action, codex-action) accepts users without write access on events outsiders trigger.",
   },
+  {
+    id: "GHA011",
+    severity: "medium",
+    title: "Overprovisioned secrets",
+    description:
+      "toJSON(secrets), a bare secrets or secrets[<computed name>] hands every secret to one step or input.",
+  },
 ];
 
 const checks: ((wf: Workflow, ctx: Context) => Finding[])[] = [
@@ -87,6 +95,7 @@ const checks: ((wf: Workflow, ctx: Context) => Finding[])[] = [
   checkPinning,
   checkHygiene,
   checkAgents,
+  checkSecrets,
 ];
 
 /** Drops repeats of the same problem on the same line, keeping the first (leftmost) one. */
