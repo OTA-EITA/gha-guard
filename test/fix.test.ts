@@ -67,4 +67,100 @@ describe("fix", () => {
       "on: push\npermissions: {}\ndefaults:\n  run:\n    shell: cmd\njobs:\n  a:\n    runs-on: windows-latest\n    steps:\n      - run: echo ${{ github.head_ref }}\n";
     expect(fix(load("x.yml", src)).source).toContain("run: echo %HEAD_REF%");
   });
+
+  it("quotes the reference for the quote context it sits in", () => {
+    const src = [
+      "on:",
+      "  workflow_dispatch:",
+      "    inputs:",
+      "      note:",
+      "        type: string",
+      "permissions: {}",
+      "jobs:",
+      "  a:",
+      "    runs-on: ubuntu-latest",
+      "    steps:",
+      "      - run: |",
+      "          echo ${{ inputs.note }}",
+      "          echo 'note: ${{ inputs.note }}'",
+      '          echo "note: ${{ inputs.note }}"',
+      "",
+    ].join("\n");
+    const out = fix(load("x.yml", src)).source ?? "";
+    expect(out).toContain('echo "${INPUTS_NOTE}"');
+    expect(out).toContain("echo 'note: '\"${INPUTS_NOTE}\"''");
+    expect(out).toContain('echo "note: ${INPUTS_NOTE}"');
+  });
+
+  it("does not break the quoting of inline interpreter code and says the value still reaches it", () => {
+    const src = [
+      "on:",
+      "  workflow_dispatch:",
+      "    inputs:",
+      "      note:",
+      "        type: string",
+      "permissions: {}",
+      "jobs:",
+      "  a:",
+      "    runs-on: ubuntu-latest",
+      "    steps:",
+      "      - run: python3 -c \"print('${{ inputs.note }}')\"",
+      "",
+    ].join("\n");
+    const result = fix(load("x.yml", src));
+    const out = result.source ?? "";
+    expect(out).toContain("python3 -c \"print('${INPUTS_NOTE}')\"");
+    expect(result.fixed.join("\n")).toContain("still expanded inside python3 code");
+  });
+
+  it("spots inline interpreter code that spans several lines", () => {
+    const src = [
+      "on:",
+      "  workflow_dispatch:",
+      "    inputs:",
+      "      days:",
+      "        type: string",
+      "permissions: {}",
+      "jobs:",
+      "  a:",
+      "    runs-on: ubuntu-latest",
+      "    steps:",
+      "      - run: |",
+      '          python -c "',
+      "          import sys",
+      "          days = int('${{ github.event.inputs.days }}')",
+      '          "',
+      "",
+    ].join("\n");
+    const result = fix(load("x.yml", src));
+    expect(result.source ?? "").toContain("days = int('${INPUTS_DAYS}')");
+    expect(result.fixed.join("\n")).toContain("still expanded inside python code");
+  });
+
+  it("ignores quotes in comments and heredoc bodies", () => {
+    const src = [
+      "on:",
+      "  workflow_dispatch:",
+      "    inputs:",
+      "      note:",
+      "        type: string",
+      "permissions: {}",
+      "jobs:",
+      "  a:",
+      "    runs-on: ubuntu-latest",
+      "    steps:",
+      "      - run: |",
+      "          # don't break this",
+      "          echo ${{ inputs.note }}",
+      "          cat <<EOF > out.txt",
+      "          it's ${{ inputs.note }}",
+      "          EOF",
+      "          echo done ${{ inputs.note }}",
+      "",
+    ].join("\n");
+    const out = fix(load("x.yml", src)).source ?? "";
+    expect(out).toContain('echo "${INPUTS_NOTE}"');
+    expect(out).toContain("it's ${INPUTS_NOTE}");
+    expect(out).toContain('echo done "${INPUTS_NOTE}"');
+  });
 });
