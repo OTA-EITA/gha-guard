@@ -49,9 +49,9 @@ var require_identity = __commonJS({
     var NODE_TYPE = /* @__PURE__ */ Symbol.for("yaml.node.type");
     var isAlias = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === ALIAS;
     var isDocument = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === DOC;
-    var isMap3 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === MAP;
+    var isMap4 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === MAP;
     var isPair = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === PAIR;
-    var isScalar4 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === SCALAR;
+    var isScalar5 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === SCALAR;
     var isSeq2 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === SEQ;
     function isCollection(node) {
       if (node && typeof node === "object")
@@ -73,7 +73,7 @@ var require_identity = __commonJS({
         }
       return false;
     }
-    var hasAnchor = (node) => (isScalar4(node) || isCollection(node)) && !!node.anchor;
+    var hasAnchor = (node) => (isScalar5(node) || isCollection(node)) && !!node.anchor;
     exports.ALIAS = ALIAS;
     exports.DOC = DOC;
     exports.MAP = MAP;
@@ -85,10 +85,10 @@ var require_identity = __commonJS({
     exports.isAlias = isAlias;
     exports.isCollection = isCollection;
     exports.isDocument = isDocument;
-    exports.isMap = isMap3;
+    exports.isMap = isMap4;
     exports.isNode = isNode;
     exports.isPair = isPair;
-    exports.isScalar = isScalar4;
+    exports.isScalar = isScalar5;
     exports.isSeq = isSeq2;
   }
 });
@@ -4197,9 +4197,9 @@ var require_resolve_flow_collection = __commonJS({
     var blockMsg = "Block collections are not allowed within flow collections";
     var isBlock = (token) => token && (token.type === "block-map" || token.type === "block-seq");
     function resolveFlowCollection({ composeNode, composeEmptyNode }, ctx, fc, onError, tag) {
-      const isMap3 = fc.start.source === "{";
-      const fcName = isMap3 ? "flow map" : "flow sequence";
-      const NodeClass = tag?.nodeClass ?? (isMap3 ? YAMLMap2.YAMLMap : YAMLSeq.YAMLSeq);
+      const isMap4 = fc.start.source === "{";
+      const fcName = isMap4 ? "flow map" : "flow sequence";
+      const NodeClass = tag?.nodeClass ?? (isMap4 ? YAMLMap2.YAMLMap : YAMLSeq.YAMLSeq);
       const coll = new NodeClass(ctx.schema);
       coll.flow = true;
       const atRoot = ctx.atRoot;
@@ -4235,7 +4235,7 @@ var require_resolve_flow_collection = __commonJS({
             offset = props.end;
             continue;
           }
-          if (!isMap3 && ctx.options.strict && utilContainsNewline.containsNewline(key))
+          if (!isMap4 && ctx.options.strict && utilContainsNewline.containsNewline(key))
             onError(
               key,
               // checked by containsNewline()
@@ -4275,7 +4275,7 @@ var require_resolve_flow_collection = __commonJS({
             }
           }
         }
-        if (!isMap3 && !sep && !props.found) {
+        if (!isMap4 && !sep && !props.found) {
           const valueNode = value ? composeNode(ctx, value, props, onError) : composeEmptyNode(ctx, props.end, sep, null, props, onError);
           coll.items.push(valueNode);
           offset = valueNode.range[2];
@@ -4298,7 +4298,7 @@ var require_resolve_flow_collection = __commonJS({
             startOnNewline: false
           });
           if (valueProps.found) {
-            if (!isMap3 && !props.found && ctx.options.strict) {
+            if (!isMap4 && !props.found && ctx.options.strict) {
               if (sep)
                 for (const st of sep) {
                   if (st === valueProps.found)
@@ -4330,7 +4330,7 @@ var require_resolve_flow_collection = __commonJS({
           const pair = new Pair.Pair(keyNode, valueNode);
           if (ctx.options.keepSourceTokens)
             pair.srcToken = collItem;
-          if (isMap3) {
+          if (isMap4) {
             const map = coll;
             if (utilMapIncludes.mapIncludes(ctx, map.items, keyNode))
               onError(keyStart, "DUPLICATE_KEY", "Map keys must be unique");
@@ -4346,7 +4346,7 @@ var require_resolve_flow_collection = __commonJS({
           offset = valueNode ? valueNode.range[2] : valueProps.end;
         }
       }
-      const expectedEnd = isMap3 ? "}" : "]";
+      const expectedEnd = isMap4 ? "}" : "]";
       const [ce, ...ee] = fc.end;
       let cePos = offset;
       if (ce?.source === expectedEnd)
@@ -5633,7 +5633,7 @@ var require_cst = __commonJS({
     var FLOW_END = "";
     var SCALAR = "";
     var isCollection = (token) => !!token && "items" in token;
-    var isScalar4 = (token) => !!token && (token.type === "scalar" || token.type === "single-quoted-scalar" || token.type === "double-quoted-scalar" || token.type === "block-scalar");
+    var isScalar5 = (token) => !!token && (token.type === "scalar" || token.type === "single-quoted-scalar" || token.type === "double-quoted-scalar" || token.type === "block-scalar");
     function prettyToken(token) {
       switch (token) {
         case BOM:
@@ -5717,7 +5717,7 @@ var require_cst = __commonJS({
     exports.FLOW_END = FLOW_END;
     exports.SCALAR = SCALAR;
     exports.isCollection = isCollection;
-    exports.isScalar = isScalar4;
+    exports.isScalar = isScalar5;
     exports.prettyToken = prettyToken;
     exports.tokenType = tokenType;
   }
@@ -8669,9 +8669,25 @@ function checkPermissions(wf) {
 }
 
 // src/rules/pinning.ts
+var import_yaml2 = __toESM(require_dist(), 1);
 var sha = /^[0-9a-f]{40}$/;
 function firstParty(owner) {
   return owner === "actions" || owner === "github";
+}
+function jobImages(wf) {
+  const out = [];
+  const take = (node, fallback) => {
+    const target = (0, import_yaml2.isMap)(node) ? node.get("image", true) : node;
+    if ((0, import_yaml2.isScalar)(target) && typeof target.value === "string" && target.value !== "") {
+      out.push({ image: target.value, line: target.range ? lineOf(wf.lines, target) : fallback });
+    }
+  };
+  for (const job of wf.jobs) {
+    take(job.node.get("container", true), job.line);
+    const services = job.node.get("services", true);
+    if ((0, import_yaml2.isMap)(services)) for (const pair of services.items) take(pair.value, job.line);
+  }
+  return out;
 }
 function checkPinning(wf) {
   const findings = [];
@@ -8681,6 +8697,17 @@ function checkPinning(wf) {
     for (const step of job.steps) {
       if (step.uses) refs.push({ uses: step.uses, line: step.line });
     }
+  }
+  for (const { image, line } of jobImages(wf)) {
+    if (image.includes("${{") || image.includes("@sha256:")) continue;
+    findings.push({
+      ruleId: "GHA005",
+      severity: "low",
+      file: wf.file,
+      line,
+      message: `container image ${image} is not pinned to a digest`,
+      help: "Pin the image with @sha256:<digest> so a re-pushed tag cannot change what runs next to your job."
+    });
   }
   for (const { uses, line } of refs) {
     if (uses.startsWith("./")) continue;
@@ -8902,7 +8929,7 @@ function checkPwnRequest(wf, ctx) {
 }
 
 // src/rules/secrets.ts
-var import_yaml2 = __toESM(require_dist(), 1);
+var import_yaml3 = __toESM(require_dist(), 1);
 var expressionRE3 = /\$\{\{\s*(.*?)\s*\}\}/g;
 function walk(e) {
   switch (e.type) {
@@ -8934,9 +8961,9 @@ function wholeSecrets(expression) {
 }
 function checkSecrets(wf) {
   const findings = [];
-  (0, import_yaml2.visit)(wf.doc, {
+  (0, import_yaml3.visit)(wf.doc, {
     Scalar(_key, node) {
-      if (!(0, import_yaml2.isScalar)(node) || typeof node.value !== "string" || !node.value.includes("${{")) return;
+      if (!(0, import_yaml3.isScalar)(node) || typeof node.value !== "string" || !node.value.includes("${{")) return;
       const seen = /* @__PURE__ */ new Map();
       for (const m of node.value.matchAll(expressionRE3)) {
         const n = seen.get(m[0]) ?? 0;
@@ -9100,7 +9127,7 @@ async function findFiles(root) {
 }
 
 // src/fix.ts
-var import_yaml3 = __toESM(require_dist(), 1);
+var import_yaml4 = __toESM(require_dist(), 1);
 function shellOf(step, wf) {
   if (step.shell) return step.shell;
   const defaults = wf.doc.getIn(["defaults", "run", "shell"]);
@@ -9122,13 +9149,13 @@ function fixInjections(wf) {
       ];
       if (injections.length === 0) continue;
       const runNode = step.node.get("run", true);
-      if (!(0, import_yaml3.isScalar)(runNode)) continue;
+      if (!(0, import_yaml4.isScalar)(runNode)) continue;
       const existing = step.node.get("env", true);
       let env;
-      if ((0, import_yaml3.isMap)(existing)) {
+      if ((0, import_yaml4.isMap)(existing)) {
         env = existing;
       } else {
-        env = new import_yaml3.YAMLMap();
+        env = new import_yaml4.YAMLMap();
         step.node.set("env", env);
       }
       const shell = shellOf(step, wf);
@@ -9140,27 +9167,104 @@ function fixInjections(wf) {
         }
         env.set(name, inj.text);
         const ref = reference(shell, name);
-        script = script.split(inj.text).join(ref);
-        if (ref.startsWith("${")) {
-          script = script.replace(new RegExp(`(^|[^"\\w])${escape(ref)}(?=$|[^"\\w])`, "g"), `$1"${ref}"`);
+        const result = ref.startsWith("${") ? replaceQuoted(script, inj.text, ref) : { script: script.split(inj.text).join(ref), interpreter: null, note: null };
+        script = result.script;
+        let note = "";
+        if (result.interpreter) {
+          note = ` (the value is still expanded inside ${result.interpreter} code; read it from the environment there, e.g. os.environ / process.env)`;
+        } else if (result.note) {
+          note = ` (it sits in ${result.note})`;
         }
-        fixed.push(`${inj.ruleId} ${wf.file}:${String(step.line)} ${inj.context} -> $${name}`);
+        fixed.push(`${inj.ruleId} ${wf.file}:${String(step.line)} ${inj.context} -> $${name}${note}`);
       }
       runNode.value = script;
     }
   }
   return fixed;
 }
-function escape(s) {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+var inlineInterpreter = /\b(python3?|node|deno|bun|ruby|perl|php|pwsh|bash|sh|zsh)\b[^\n]*?\s(?:-c|-e|--eval|-Command|-r)\s+["']?[^\n]*$/;
+function replaceQuoted(script, text2, ref) {
+  let out = "";
+  let state = "none";
+  let interpreter = null;
+  let lineStart = 0;
+  let quoteLineStart = 0;
+  let quoteAt = 0;
+  let heredoc = null;
+  const notes = [];
+  for (let i = 0; i < script.length; ) {
+    if (script.startsWith(text2, i)) {
+      if (state === "none") out += `"${ref}"`;
+      else if (state === "double") out += ref;
+      else out += `'"${ref}"'`;
+      if (state !== "none") {
+        const m = inlineInterpreter.exec(script.slice(quoteLineStart, quoteAt + 1));
+        if (m) interpreter ??= m[1] ?? null;
+      }
+      i += text2.length;
+      continue;
+    }
+    const c = script[i] ?? "";
+    if (c === "\n") {
+      lineStart = i + 1;
+      if (heredoc) {
+        const end = bodyEnd(script, i + 1, heredoc.delimiter);
+        out += c + replaceInBody(script.slice(i + 1, end), text2, ref, heredoc.quoted, notes);
+        i = end;
+        heredoc = null;
+        continue;
+      }
+    }
+    if (state === "none" && c === "#" && /(^|\s)$/.test(script.slice(lineStart, i))) {
+      const end = script.indexOf("\n", i);
+      const stop = end < 0 ? script.length : end;
+      out += script.slice(i, stop);
+      i = stop;
+      continue;
+    }
+    if (state === "none" && script.startsWith("<<", i)) {
+      const m = /^<<-?\s*(['"]?)([A-Za-z_][\w-]*)\1/.exec(script.slice(i));
+      if (m) heredoc = { delimiter: m[2] ?? "", quoted: m[1] !== "" };
+    }
+    if (c === "\\" && state !== "single") {
+      out += script.slice(i, i + 2);
+      i += 2;
+      continue;
+    }
+    if (c === "'" && state !== "double" || c === '"' && state !== "single") {
+      if (state === "none") {
+        quoteLineStart = lineStart;
+        quoteAt = i;
+        state = c === "'" ? "single" : "double";
+      } else {
+        state = "none";
+      }
+    }
+    out += c;
+    i++;
+  }
+  return { script: out, interpreter, note: notes[0] ?? null };
+}
+function bodyEnd(script, from, delimiter) {
+  const re = new RegExp(`^[\\t ]*${delimiter}[\\t ]*$`, "m");
+  const m = re.exec(script.slice(from));
+  return m ? from + m.index : script.length;
+}
+function replaceInBody(body, text2, ref, quoted, notes) {
+  if (!body.includes(text2)) return body;
+  if (quoted)
+    notes.push(
+      "a quoted heredoc, where it is not expanded; unquote the delimiter or pass the value another way"
+    );
+  return body.split(text2).join(ref);
 }
 function fixPermissions(wf) {
   const root = wf.doc.contents;
-  if (wf.kind !== "workflow" || wf.hasPermissions || !(0, import_yaml3.isMap)(root)) return [];
+  if (wf.kind !== "workflow" || wf.hasPermissions || !(0, import_yaml4.isMap)(root)) return [];
   if (wf.jobs.every((j) => j.hasPermissions || j.uses !== void 0)) return [];
   const pair = wf.doc.createPair("permissions", { contents: "read" });
   const onIndex = root.items.findIndex(
-    (p) => (0, import_yaml3.isScalar)(p.key) && (p.key.value === "on" || p.key.value === true)
+    (p) => (0, import_yaml4.isScalar)(p.key) && (p.key.value === "on" || p.key.value === true)
   );
   root.items.splice(onIndex >= 0 ? onIndex + 1 : root.items.length, 0, pair);
   return [`GHA003 ${wf.file}: added permissions: { contents: read }; grant more per job if a job needs it`];
@@ -9223,7 +9327,7 @@ async function scan(paths, opts) {
 }
 
 // src/cli.ts
-var version = true ? "0.3.0" : "dev";
+var version = true ? "0.3.1" : "dev";
 var usage = `usage: gha-guard [options] [path ...]
 
 Lints GitHub Actions workflows and composite actions for security problems.

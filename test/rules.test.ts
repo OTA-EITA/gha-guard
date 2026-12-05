@@ -127,3 +127,35 @@ describe("rules", () => {
     expect(wf && analyze(wf).map((f) => `${f.ruleId}@${String(f.line)}`)).toEqual(["GHA004@4", "GHA007@8"]);
   });
 });
+
+describe("GHA005 container images", () => {
+  it("flags container and service images without a digest", () => {
+    const src = [
+      "on: push",
+      "permissions: {}",
+      "jobs:",
+      "  a:",
+      "    runs-on: ubuntu-latest",
+      "    container: node:24",
+      "    services:",
+      "      db:",
+      "        image: postgres:17",
+      "      cache:",
+      "        image: redis@sha256:" + "a".repeat(64),
+      "      dyn:",
+      "        image: ${{ matrix.image }}",
+      "    steps:",
+      "      - run: echo hi",
+      "",
+    ].join("\n");
+    const wf = parseWorkflow("x.yml", src);
+    if (!wf) throw new Error("not a workflow");
+    const got = analyze(wf)
+      .filter((f) => f.ruleId === "GHA005")
+      .map((f) => `${String(f.line)} ${f.message}`);
+    expect(got).toEqual([
+      "6 container image node:24 is not pinned to a digest",
+      "9 container image postgres:17 is not pinned to a digest",
+    ]);
+  });
+});
